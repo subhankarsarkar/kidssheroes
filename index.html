@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Superheroes</title>
+<style>
+  :root {
+    --leaf: #dff5d3;      /* light green screen */
+    --leaf-deep: #bfe8ad;
+    --ink: #1f3d1c;
+    --green: #3f9b3a;
+    --sun: #ffc83d;
+    --sky: #4cc9f0;
+    --paper: #fffdf4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--leaf); color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+
+  #stage { position: fixed; inset: 0; background: var(--leaf); display: flex; align-items: center; justify-content: center; }
+  video { width: 100vw; height: 100vh; object-fit: contain; background: var(--leaf); display: none; }
+  #stage.playing video { display: block; }
+
+  /* First screen */
+  #intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; text-align: center; padding: 20px;
+    background: radial-gradient(circle at 15% 15%, #f4ffe9 0, transparent 45%),
+                radial-gradient(circle at 85% 90%, var(--leaf-deep) 0, transparent 45%), var(--leaf); }
+  #stage.playing #intro { display: none; }
+  #intro .cover { width: min(560px, 82vw); max-height: 38vh; object-fit: cover; border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(31,61,28,.3); display: none; }
+  #intro h1 { font-size: clamp(2.4rem, 8vw, 5.5rem); line-height: 1.05; }
+  #intro h1 span { color: var(--green); }
+  #intro p { font-size: clamp(1rem, 2.2vw, 1.5rem); max-width: 36ch; }
+  .btn { font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px; padding: 12px 24px;
+    font-size: 1rem; color: var(--ink); background: var(--paper); text-decoration: none; display: inline-block; }
+  .btn:hover { background: var(--sun); }
+  #startBtn { font-size: clamp(1.2rem, 3vw, 2rem); padding: 18px 56px; background: var(--green); color: #fff;
+    box-shadow: 0 8px 0 #2b6f28; transition: transform .1s, box-shadow .1s; }
+  #startBtn:hover { background: #4db048; transform: translateY(2px); box-shadow: 0 6px 0 #2b6f28; }
+  #startBtn:active { transform: translateY(8px); box-shadow: 0 0 0 #2b6f28; }
+  .world { background: var(--sky); font-size: 1.15rem; padding: 12px 30px; }
+  .world:hover { background: var(--paper); }
+
+  /* Playing screen */
+  #top { position: absolute; top: 0; left: 0; right: 0; display: none; justify-content: space-between;
+    align-items: center; gap: 10px; padding: 14px; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #top .left { display: flex; gap: 10px; }
+  #stage.playing #top { display: flex; }
+  #title { font-weight: 700; font-size: 1.1rem; background: rgba(255,253,244,.85); padding: 8px 16px; border-radius: 999px; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; display: none; align-items: center;
+    justify-content: center; gap: 14px; padding: 16px 16px 22px;
+    background: linear-gradient(transparent, rgba(191,232,173,.95)); }
+  #stage.playing #bar { display: flex; }
+  #bar #play { background: var(--green); color: #fff; min-width: 110px; }
+  #counter { min-width: 90px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+  #strip { position: absolute; left: 0; right: 0; bottom: 84px; display: none; gap: 8px; overflow-x: auto;
+    padding: 8px 16px; justify-content: safe center; scrollbar-width: none; }
+  #stage.playing #strip { display: flex; }
+  .th { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
+    background: var(--paper); font-weight: 700; display: flex; align-items: center; justify-content: center; opacity: .85; }
+  .th:hover { opacity: 1; }
+  .th.on { border-color: var(--green); background: var(--sun); opacity: 1; }
+  #stage.idle #bar, #stage.idle #strip, #stage.idle #title, #stage.idle #fs, #stage.idle #home { opacity: 0; }
+  #bar, #strip, #title, #fs, #home { transition: opacity .4s; }
+  #stage.idle { cursor: none; }
+  #progress { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--green); width: 0; }
+  #msg { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); background: var(--green);
+    color: #fff; padding: 10px 18px; border-radius: 12px; display: none; font-weight: 700; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+  /* ---- Comic superhero theme (overrides) ---- */
+  :root { --leaf:#0e2a6b; --leaf-deep:#1b4bb5; --ink:#ffffff; --green:#e8222d; --sun:#ffd21f; --sky:#2fc4ff; --paper:#16358a; }
+  html, body, #stage, video { background:#071a47; color:#fff; }
+  #intro { background:
+      repeating-conic-gradient(from 0deg at 50% 62%, rgba(255,210,31,.16) 0 7deg, transparent 7deg 14deg),
+      radial-gradient(circle at 50% 62%, #2a6cff 0, #0e2a6b 70%); }
+  #intro .cover { border: 5px solid #ffd21f; border-radius: 14px; box-shadow: 8px 8px 0 #e8222d, 0 0 50px rgba(255,210,31,.45); transform: rotate(-1.2deg); }
+  #intro h1 { color:#fff; text-transform: uppercase; letter-spacing: 1px; -webkit-text-stroke: 2px #071a47;
+              text-shadow: 5px 5px 0 #e8222d, 9px 9px 0 #071a47; }
+  #intro h1 span { color:#ffd21f; }
+  #intro p { font-weight:700; text-shadow: 0 2px 0 #071a47; }
+  .btn { background:#16358a; color:#fff; border:2px solid #ffd21f; text-transform: uppercase; letter-spacing:.5px; }
+  .btn:hover { background:#ffd21f; color:#071a47; }
+  #startBtn { background:#e8222d; color:#fff; border:3px solid #ffd21f; box-shadow:6px 8px 0 #071a47; }
+  #startBtn:hover { background:#ff3a45; color:#fff; box-shadow:4px 6px 0 #071a47; }
+  #startBtn:active { box-shadow:0 0 0 #071a47; }
+  .world { background:#2fc4ff; color:#071a47; border:2px solid #071a47; }
+  .world:hover { background:#fff; }
+  #title { background:rgba(7,26,71,.85); color:#ffd21f; border:2px solid #ffd21f; font-weight:800; text-transform:uppercase; }
+  #bar { background:linear-gradient(transparent, rgba(7,26,71,.95)); }
+  #bar #play { background:#e8222d; color:#fff; border:2px solid #ffd21f; }
+  #counter { color:#ffd21f; }
+  .th { background:#16358a; color:#fff; border-color:#2a6cff; }
+  .th.on { background:#ffd21f; color:#071a47; border-color:#e8222d; }
+  #progress { background:linear-gradient(90deg, #e8222d, #ffd21f); height:7px; }
+  #msg { background:#e8222d; }
+  button:focus-visible, a:focus-visible { outline:3px solid #ffd21f; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- First screen -->
+  <div id="intro">
+    <img class="cover" id="cover" alt="Superhero children and their hero standing on a stage in a confetti-filled city" src="thumbs/1.png" onload="this.style.display='block'">
+    <h1>Kids <span>Superheroes</span></h1>
+    <p><span id="total">16</span> heroic clips, playing one after another on the big screen.</p>
+    <button class="btn" id="startBtn">Start Show</button>
+    <a class="btn world" id="worldLink" href="#">&#8962; Go to Kids World</a>
+  </div>
+
+  <video id="v" playsinline preload="auto"></video>
+
+  <!-- Playing screen -->
+  <div id="top">
+    <div class="left">
+      <button class="btn" id="home" aria-label="Back to first screen">&#9664; First Screen</button>
+      <a class="btn world" id="worldLink2" href="#" aria-label="Go to Kids World">&#8962; Kids World</a>
+    </div>
+    <span id="title"></span>
+    <button class="btn" id="fs">Full screen</button>
+  </div>
+  <div id="msg"></div>
+
+  <div id="strip"></div>
+  <div id="bar">
+    <button class="btn" id="prev" aria-label="Previous clip">&#9664; Back</button>
+    <button class="btn" id="play" aria-label="Play or pause">Pause</button>
+    <button class="btn" id="next" aria-label="Next clip">Next &#9654;</button>
+    <span id="counter">1 / 16</span>
+  </div>
+  <div id="progress"></div>
+</div>
+
+<script>
+/* ---------- Settings you can edit ---------- */
+
+// Kids World (GitHub Pages site)
+const KIDS_WORLD_URL = "https://subhankarsarkar.github.io/kidsworld/";
+
+// "" = clips load from the same site (use GitHub Pages for this repository).
+// Or: "https://raw.githubusercontent.com/subhankarsarkar/kidssheroes/main/"
+const BASE_URL = "";
+
+const COVER = "thumbs/1.png";   // single cover picture
+const TOTAL = 16;               // videos/1.mp4 ... videos/16.mp4
+
+const CLIPS = Array.from({ length: TOTAL }, (_, i) => ({
+  src: BASE_URL + "videos/" + (i + 1) + ".mp4",
+  title: "Kids Superheroes – Clip " + String(i + 1).padStart(2, "0")
+}));
+
+/* ---------- Player ---------- */
+const $ = id => document.getElementById(id);
+const stage = $("stage"), v = $("v"), strip = $("strip");
+let i = 0, failed = 0, idleTimer;
+
+$("worldLink").href = $("worldLink2").href = KIDS_WORLD_URL;
+$("total").textContent = TOTAL;
+
+function say(t, ms) { const m = $("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(say.t); say.t = setTimeout(() => m.style.display = "none", ms || 2500); }
+
+CLIPS.forEach((c, k) => {
+  const b = document.createElement("div");
+  b.className = "th"; b.textContent = k + 1; b.title = c.title;
+  b.onclick = () => { failed = 0; load(k); wake(); };
+  strip.appendChild(b);
+});
+
+function load(n) {
+  i = (n + CLIPS.length) % CLIPS.length;
+  v.src = CLIPS[i].src;
+  v.removeAttribute("poster");
+  $("title").textContent = CLIPS[i].title;
+  $("counter").textContent = (i + 1) + " / " + CLIPS.length;
+  strip.querySelectorAll(".th").forEach((t, k) => t.classList.toggle("on", k === i));
+  strip.children[i].scrollIntoView({ inline: "center", block: "nearest" });
+  v.play().catch(() => {});
+}
+const next = () => { failed = 0; load(i + 1); };
+const prev = () => { failed = 0; load(i - 1); };
+
+function start() {
+  stage.classList.add("playing");
+  load(0);
+  if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+  wake();
+}
+function goHome() {                       // back to the first screen
+  v.pause(); v.removeAttribute("src"); v.load();
+  stage.classList.remove("playing", "idle");
+  clearTimeout(idleTimer);
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+
+$("startBtn").onclick = start;
+$("home").onclick = goHome;
+$("next").onclick = next;
+$("prev").onclick = prev;
+$("play").onclick = () => v.paused ? v.play() : v.pause();
+v.onclick = () => $("play").click();
+v.onplay = () => $("play").textContent = "Pause";
+v.onpause = () => $("play").textContent = "Play";
+v.onloadeddata = () => { if (v.videoWidth === 0) say("This clip has no picture this browser can show. Re-encode it as H.264 / AAC MP4.", 8000); };
+v.onended = next;                         // automatic: next clip plays by itself, loops after the last
+v.ontimeupdate = () => { if (v.duration) $("progress").style.width = (v.currentTime / v.duration * 100) + "%"; };
+v.onerror = () => {
+  if (!stage.classList.contains("playing")) return;
+  say("Cannot play " + CLIPS[i].src + " (missing file, wrong name, or unsupported format) – skipping", 6000);
+  if (++failed < CLIPS.length) setTimeout(() => load(i + 1), 800);
+  else say("No clips found. Check the videos folder and file names.");
+};
+$("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen();
+
+document.addEventListener("keydown", e => {
+  if (!stage.classList.contains("playing")) { if (e.key === "Enter") start(); return; }
+  if (e.key === "ArrowRight") next();
+  else if (e.key === "ArrowLeft") prev();
+  else if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key.toLowerCase() === "f") $("fs").click();
+  wake();
+});
+
+function wake() {
+  stage.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => stage.classList.add("idle"), 3000);
+}
+stage.addEventListener("mousemove", wake);
+stage.addEventListener("touchstart", wake);
+</script>
+</body>
+</html>
